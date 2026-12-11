@@ -211,7 +211,9 @@ dependencies {
     // into app/libs by tools/build_foxlet.sh and gitignored like jniLibs
     // (docs/TRANSLATE.md). A local AAR carries no dependency metadata, so its
     // coroutines dependency is declared here.
-    implementation(files("libs/foxlet-release.aar"))
+    if (file("libs/foxlet-release.aar").exists()) {
+        implementation(files("libs/foxlet-release.aar"))
+    }
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
