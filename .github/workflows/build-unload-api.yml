@@ -1,0 +1,32 @@
+name: Build Nightmare Unload API APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Extract prebuilt native libraries from latest official release APK
+        run: |
+          mkdir -p /tmp/prebuilt_native/arm64-v8a /tmp/apk_unpack
+          APK_URL=$(curl -s https://api.github.com/repos/AbrahamPaulJ/nightmare-mobile/releases/latest \
+            | python3 -c "import sys, json; assets=json.load(sys.stdin)['assets']; print([a['browser_download_url'] for a in assets if a['name'].endswith('.apk')][0])")
+          curl -L -o /tmp/official.apk "$APK_URL"
+          unzip -o /tmp/official.apk "lib/arm64-v8a/*.so" -d /tmp/apk_unpack
+          cp /tmp/apk_unpack/lib/arm64-v8a/*.so /tmp/prebuilt_native/arm64-v8a/
+      - name: Build Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug -PprebuiltNativeDir=/tmp/prebuilt_native --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightmare-unload-api-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
