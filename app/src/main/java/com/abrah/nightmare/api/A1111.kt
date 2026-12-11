@@ -1,5 +1,7 @@
 package com.abrah.nightmare.api
 
+import com.abrah.nightmare.BackendIdle
+import com.abrah.nightmare.BackendProcess
 import com.abrah.nightmare.ModelCatalog
 import com.abrah.nightmare.ModelSpec
 import com.abrah.nightmare.SelectedModel
@@ -50,7 +52,12 @@ class A1111(private val core: ApiCore) {
             method == "GET" && call == "samplers" -> res.json(200, samplers().toString())
             method == "GET" && call == "progress" -> res.json(200, JSONObject().put("progress", progress)
                 .put("eta_relative", 0).put("state", JSONObject()).put("current_image", JSONObject.NULL).toString())
-            else -> throw ApiError(404, "no such endpoint: /sdapi/v1/$call. This app answers txt2img, sd-models, options, samplers, progress")
+            method == "POST" && call == "unload-checkpoint" -> {
+                val busy = BackendIdle.inUse()
+                if (!busy) BackendProcess.stop()
+                res.json(200, JSONObject().put("ok", !busy).put("unloaded", !busy).toString())
+            }
+            else -> throw ApiError(404, "no such endpoint: /sdapi/v1/$call. This app answers txt2img, sd-models, options, samplers, progress, unload-checkpoint")
         }
     }
 

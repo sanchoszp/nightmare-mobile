@@ -75,10 +75,19 @@ android {
     // executable, and its tree is CC BY-NC and uncommittable). libnmjs.so is
     // ours plus MIT QuickJS, so it is a normal Gradle native build -- and that
     // means it cannot silently go stale the way a staged binary can.
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+    val prebuiltNativeDir = project.findProperty("prebuiltNativeDir")?.toString()
+    if (prebuiltNativeDir.isNullOrBlank()) {
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
+    } else {
+        sourceSets {
+            getByName("main") {
+                jniLibs.srcDirs(prebuiltNativeDir)
+            }
         }
     }
 

@@ -1,6 +1,8 @@
 package com.abrah.nightmare.api
 
 import android.content.Context
+import com.abrah.nightmare.BackendIdle
+import com.abrah.nightmare.BackendProcess
 import com.abrah.nightmare.BuildConfig
 import com.abrah.nightmare.HarnessOps
 import com.abrah.nightmare.RunLock
@@ -75,11 +77,16 @@ class NightmareApi(private val ctx: Context) {
             req.method == "GET" && parts.size == 2 && parts[0] == "flows" -> res.json(200, core.flowSchema(parts[1]).toString())
             req.method == "POST" && parts == listOf("run") -> run(RunRequest.parse(req.text()), res)
             req.method == "POST" && parts == listOf("cancel") -> res.json(200, core.cancel().toString())
+            req.method == "POST" && parts == listOf("unload") -> {
+                val busy = BackendIdle.inUse()
+                if (!busy) BackendProcess.stop()
+                res.json(200, JSONObject().put("ok", !busy).put("unloaded", !busy).toString())
+            }
             req.method == "GET" && parts.size == 3 && parts[0] == "results" -> {
                 val f = core.resultFile(parts[1], parts[2])
                 res.send(200, if (f.name.endsWith(".mp4")) "video/mp4" else "image/png", f.readBytes())
             }
-            parts.isEmpty() || parts[0] !in setOf("models", "flows", "run", "cancel", "results") ->
+            parts.isEmpty() || parts[0] !in setOf("models", "flows", "run", "cancel", "unload", "results") ->
                 throw ApiError(404, "no such endpoint: ${req.path}")
             else -> throw ApiError(405, "${req.method} is not allowed on ${req.path}")
         }
